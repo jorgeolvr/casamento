@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Convite de Casamento – Amanda & Jorge</title>
+<meta name="claude:search" content="Convite de casamento interativo e personalizado. O convidado abre o envelope, vê data, local e contagem regressiva, e confirma presença com o próprio nome. Visual romântico em tons de verde e dourado, parecido com convites digitais de casamento.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alex+Brush&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8f3ea;--card:#f7fbf7;--ink:#6e847a;--muted:#93a89d;--gold:#b89a6a;--green:#7eab93;--on-green:#3e5648;--line:#d3e5d8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#e8f3ea;--card:#f7fbf7;--ink:#6e847a;--muted:#93a89d;--gold:#b89a6a;--green:#7eab93;--on-green:#3e5648;--line:#d3e5d8}}
+:root[data-theme="dark"]{--bg:#e8f3ea;--card:#f7fbf7;--ink:#6e847a;--muted:#93a89d;--gold:#b89a6a;--green:#7eab93;--on-green:#3e5648;--line:#d3e5d8}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;text-align:center;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;padding:24px 20px 48px}
+.script{font-family:'Brush Script MT','Alex Brush',cursive,Georgia,serif}
+h1{font-weight:400;font-size:44px;margin:8px 0;color:var(--green)}
+h2{font-weight:400;font-size:22px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 20px;margin:18px 0}
+.muted{color:var(--muted)}
+button,.btn{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:13px 26px;background:var(--green);color:var(--on-green);text-decoration:none;display:inline-block;font-size:16px}
+button.alt{background:transparent;color:var(--green);border:1px solid var(--green)}
+button.on{outline:2px solid var(--gold)}
+input,select{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:6px 0}
+.hidden{display:none}
+/* envelope */
+.env{margin:40px auto 20px;width:280px;height:190px;position:relative;cursor:pointer}
+.env .body{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:6px}
+.env .flap{position:absolute;left:0;right:0;top:0;height:110px;background:var(--line);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .7s}
+.env .seal{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--card);display:flex;align-items:center;justify-content:center;font-size:20px;transition:opacity .4s;z-index:2}
+.env.open .flap{transform:rotateX(180deg)}
+.env.open .seal{opacity:0}
+.cd{display:flex;gap:10px;justify-content:center}
+.cd div{min-width:64px;padding:10px 4px;border:1px solid var(--line);border-radius:12px}
+.cd b{display:block;font-size:26px;font-weight:400;color:var(--green)}
+.cd span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.fade{animation:f .8s ease both}
+@keyframes f{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.row{display:flex;gap:10px;justify-content:center;margin:12px 0}
+</style>
+</head>
+<body>
+<!-- Formulário invisível: o Netlify lê isto no deploy para criar a caixa de respostas -->
+<form name="rsvp" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="hidden" name="form-name" value="rsvp">
+  <input name="bot-field">
+  <input name="nome"><input name="status"><input name="pessoas"><input name="recado">
+</form>
+
+<div class="wrap">
+
+<!-- Gerador de links (quando não há convidado no endereço) -->
+<section id="gen" class="hidden">
+  <h2>Gerar convites</h2>
+  <div class="card">
+    <p class="muted">Digite o nome do convidado para criar o link personalizado. Para mais de uma pessoa, separe com "e" (ex.: João e Ana) ou comece com "Família" (ex.: Família Souza): o texto do convite fica no plural automaticamente.</p>
+    <input id="gname" placeholder="Ex.: Maria Silva" autocomplete="off">
+    <button id="gbtn" type="button">Criar link</button>
+    <p id="gout" class="hidden"></p>
+  </div>
+</section>
+
+<!-- Envelope -->
+<section id="intro" class="hidden">
+  <p class="muted">Um convite especial para</p>
+  <h1 class="script" id="guest1"></h1>
+  <div class="env" id="env"><div class="body"></div><div class="flap"></div><div class="seal">A&amp;J</div></div>
+  <p class="muted">Toque no envelope para abrir</p>
+</section>
+
+<!-- Convite -->
+<section id="inv" class="hidden">
+  <div class="fade">
+    <p class="muted" style="letter-spacing:.2em;text-transform:uppercase;font-size:13px">Vamos nos casar</p>
+    <h1 class="script" style="font-size:56px">Amanda &amp; Jorge</h1>
+    <p><span id="saud">Querido(a)</span> <b id="guest2"></b>,<br><span id="presenca">sua presença tornará esse dia ainda mais especial.</span></p>
+
+    <div class="card">
+      <h2>Faltam</h2>
+      <div class="cd" id="cd"></div>
+    </div>
+
+    <div class="card">
+      <h2>Quando e onde</h2>
+      <p style="font-size:20px;margin:6px 0">Sábado, 20 de fevereiro de 2027</p>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <p style="font-size:18px;margin:6px 0">Comunidade Nossa Senhora Aparecida - Paróquia São Francisco de Assis</p>
+      <p class="muted" style="margin:0">Cerimônia às 14h30</p>
+      <p class="muted" style="margin:0">Rua Quintino Bocaiúva, 140 - Santa Rosa, Belo Horizonte - MG</p>
+      <p><a class="btn alt" id="mapIgreja" target="_blank" rel="noopener">Ver no mapa</a></p>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <p style="font-size:18px;margin:6px 0">Singulari Eventos</p>
+      <p class="muted" style="margin:0">Recepção às 16h00</p>
+      <p class="muted" style="margin:0">Rua Renê Sabá, 20 – Jaraguá, Belo Horizonte - MG</p>
+      <p><a class="btn alt" id="mapFesta" target="_blank" rel="noopener">Ver no mapa</a></p>
+      <p class="muted" style="font-size:14px">Traje: passeio completo</p>
+    </div>
+
+    <div class="card" id="rsvp">
+      <h2>Confirme sua presença</h2>
+      <div class="row">
+        <button type="button" class="alt" id="yes">Vou com alegria</button>
+        <button type="button" class="alt" id="no">Não poderei ir</button>
+      </div>
+      <div id="qtyBox" class="hidden">
+        <label class="muted">Quantas pessoas (contando com você)?</label>
+        <select id="qty"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </div>
+      <input id="msg" class="hidden" placeholder="Recado para os noivos (opcional)">
+      <p><a class="btn hidden" id="send" target="_blank" rel="noopener">Enviar confirmação por WhatsApp</a></p>
+      <p class="muted" style="font-size:13px">Sua resposta abre uma mensagem pronta para os noivos.</p>
+    </div>
+
+    <p class="script" style="font-size:28px;color:var(--gold)">Com amor, Amanda &amp; Jorge</p>
+  </div>
+</section>
+
+</div>
+<script>
+// ====== EDITE AQUI ======
+var CFG = {
+  date: new Date(2027, 1, 20, 14, 30, 0),   // 20/02/2027 14h30
+  whatsapp: "5531975615905",               // número dos noivos com DDI+DDD
+  mapIgreja: "Rua Quintino Bocaiúva, 140, Santa Rosa, Belo Horizonte, MG",
+  mapFesta: "Singulari Eventos"
+};
+// ========================
+var $ = function(id){return document.getElementById(id)};
+function show(id){$(id).classList.remove("hidden")}
+function pretty(slug){
+  var small = ["de","da","do","dos","das","e"];
+  return slug.split("-").filter(Boolean).map(function(w,i){
+    w = w.toLowerCase();
+    return (i && small.indexOf(w) > -1) ? w : w.charAt(0).toUpperCase() + w.slice(1);
+  }).join(" ");
+}
+function slugify(t){
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+}
+var slug = decodeURIComponent(location.hash.replace("#","")).trim();
+var name = slug ? pretty(slug) : "";
+var tokens = slug.toLowerCase().split("-").filter(Boolean);
+var isFamilia = tokens[0] === "familia";
+var plural = isFamilia || tokens.indexOf("e") > 0;   // "joao-e-ana" ou "familia-souza"
+if(isFamilia) name = name.replace(/^Familia/, "Família");
+
+function tick(){
+  var d = Math.max(0, CFG.date - new Date()), s = Math.floor(d/1000);
+  var v = [[Math.floor(s/86400),"dias"],[Math.floor(s%86400/3600),"horas"],[Math.floor(s%3600/60),"min"],[s%60,"seg"]];
+  $("cd").innerHTML = v.map(function(x){return "<div><b>"+x[0]+"</b><span>"+x[1]+"</span></div>"}).join("");
+}
+var choice = "";
+function update(){
+  $("qtyBox").classList.toggle("hidden", choice !== "yes");
+  $("msg").classList.toggle("hidden", !choice);
+  $("send").classList.toggle("hidden", !choice);
+  $("yes").classList.toggle("on", choice === "yes");
+  $("no").classList.toggle("on", choice === "no");
+  if(!choice) return;
+  var t = "Olá, Amanda e Jorge! Aqui é " + name + ". ";
+  t += choice === "yes"
+    ? "Confirmo minha presença no casamento de vocês, somos " + $("qty").value + " pessoa(s). 💍"
+    : "Infelizmente não poderei comparecer, mas desejo toda a felicidade do mundo a vocês! 💚";
+  if($("msg").value.trim()) t += " Recado: " + $("msg").value.trim();
+  $("send").href = "https://wa.me/" + CFG.whatsapp + "?text=" + encodeURIComponent(t);
+}
+
+if(!name){
+  show("gen");
+  $("gbtn").onclick = function(){
+    var v = $("gname").value.trim(), sg = slugify(v);
+    if(!sg) return;
+    var link = location.href.split("#")[0] + "#" + sg;
+    var o = $("gout");
+    o.classList.remove("hidden");
+    o.innerHTML = "Link para <b></b>:<br><input readonly value=''>";
+    o.querySelector("b").textContent = pretty(sg);
+    var inp = o.querySelector("input"); inp.value = link;
+    inp.onclick = function(){inp.select(); try{navigator.clipboard.writeText(link)}catch(e){}};
+  };
+} else {
+  $("guest1").textContent = name;
+  $("guest2").textContent = name;
+  $("saud").textContent = isFamilia ? "Querida" : plural ? "Queridos" : "Querido(a)";
+  $("presenca").textContent = plural ? "a presença de vocês tornará esse dia ainda mais especial." : "sua presença tornará esse dia ainda mais especial.";
+  var mapsUrl = "https://www.google.com/maps/search/?api=1&query=";
+  $("mapIgreja").href = mapsUrl + encodeURIComponent(CFG.mapIgreja);
+  $("mapFesta").href = mapsUrl + encodeURIComponent(CFG.mapFesta);
+  show("intro");
+  $("env").onclick = function(){
+    $("env").classList.add("open");
+    setTimeout(function(){
+      $("intro").classList.add("hidden"); show("inv"); window.scrollTo(0,0);
+    }, 900);
+  };
+  tick(); setInterval(tick, 1000);
+  $("yes").onclick = function(){choice="yes"; update()};
+  $("no").onclick = function(){choice="no"; update()};
+  $("send").onclick = function(){
+    var st = $("status"), btn = $("send");
+    if(!choice) return;
+    btn.disabled = true; st.textContent = "Enviando…";
+    var dados = {
+      "form-name": "rsvp",
+      nome: name,
+      status: choice === "yes" ? "Confirmado" : "Não vai",
+      pessoas: choice === "yes" ? $("qty").value : "0",
+      recado: $("msg").value.trim()
+    };
+    var corpo = Object.keys(dados).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(dados[k])}).join("&");
+    fetch("/", {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body: corpo})
+      .then(function(r){
+        if(!r.ok) throw new Error("falha");
+        st.textContent = choice === "yes" ? "Presença confirmada! Obrigado, mal podemos esperar 💍" : "Recebemos sua resposta. Obrigado pelo carinho 💚";
+        btn.disabled = false; btn.textContent = "Atualizar resposta";
+      })
+      .catch(function(){ st.textContent = "Não foi possível enviar. Verifique a internet e tente de novo."; btn.disabled = false; });
+  };
+  $("qty").onchange = update;
+  $("msg").oninput = update;
+}
+window.addEventListener("hashchange", function(){location.reload()});
+</script>
+</body>
+</html>
